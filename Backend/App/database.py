@@ -21,6 +21,7 @@ connection_string = (
     "TrustServerCertificate=yes;"
 )
 
+
 DATABASE_URL = (
     "mssql+pyodbc:///?odbc_connect="
     + quote_plus(connection_string)
