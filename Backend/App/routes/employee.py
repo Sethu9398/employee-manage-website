@@ -103,3 +103,31 @@ def update_employee(user_id: int, employee_data: EmployeeUpdate, db: Session = D
             status_code=500,
             detail=str(e)
         )
+
+
+@router.delete("/employees/{user_id}")
+def delete_employee(user_id: int, db: Session = Depends(get_db)):
+
+    employee = db.query(Employee).filter(Employee.id == user_id).first()
+
+    if employee is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Employee not found"
+        )
+
+    try:
+        db.delete(employee)
+        db.commit()
+
+        return {
+            "message": "Employee deleted successfully",
+            "employee_id": user_id
+        }
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
