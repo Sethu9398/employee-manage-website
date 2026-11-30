@@ -6,6 +6,7 @@ from .models.employee import Employee
 
 app = FastAPI()
 
+
 try:
     with engine.connect() as connection:
         print("SQL Server connected successfully!")
