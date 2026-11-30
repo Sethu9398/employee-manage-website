@@ -1,7 +1,6 @@
 from sqlalchemy import Column, DateTime, Integer, String, Date, func
 from App.database import Base
 
-
 class Employee(Base):
 
     __tablename__ = "employees"
