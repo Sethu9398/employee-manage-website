@@ -40,3 +40,8 @@ def add_employee(employee_data: EmployeeCreate, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/employees")
+def get_all_employee(db: Session = Depends(get_db)):
+    employees = db.query(Employee).all()
+    return employees
