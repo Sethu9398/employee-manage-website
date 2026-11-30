@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 from .database import engine
 
+from .database import engine, Base
+from .models.employee import Employee
+
 app = FastAPI()
 
 try:
