@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from App.database import get_db
 from App.models.employee import Employee
-from App.schemas.employee import EmployeeCreate
+from App.schemas.employee import EmployeeCreate, EmployeeUpdate
 
 router = APIRouter(prefix="/api", tags=["employee"])
 
@@ -58,3 +58,48 @@ def get_employee_by_id(employee_id: int, db: Session = Depends(get_db)):
         )
 
     return employee
+
+
+@router.put("/employees/{user_id}")
+def update_employee(user_id: int, employee_data: EmployeeUpdate, db: Session = Depends(get_db)):
+
+    employee = db.query(Employee).filter(Employee.id == user_id).first()
+
+    if employee is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Employee not found"
+        )
+
+    update_data = employee_data.model_dump(exclude_unset=True)
+
+    if "email" in update_data:
+        existing_employee = db.query(Employee).filter(
+            Employee.email == update_data["email"],
+            Employee.id != user_id
+        ).first()
+
+        if existing_employee:
+            raise HTTPException(
+                status_code=400,
+                detail="Email already exists"
+            )
+
+    for key, value in update_data.items():
+        setattr(employee, key, value)
+
+    try:
+        db.commit()
+        db.refresh(employee)
+
+        return {
+            "message": "Employee updated successfully",
+            "employee_id": employee.id
+        }
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
