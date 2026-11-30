@@ -8,6 +8,7 @@ from urllib.parse import quote_plus
 
 load_dotenv()
 
+
 DB_SERVER = os.getenv("DB_SERVER","localhost")
 DB_NAME = os.getenv("DB_NAME","Employee_management_details")
 DB_DRIVER = os.getenv("DB_DRIVER","ODBC Driver 18 for SQL Server")
