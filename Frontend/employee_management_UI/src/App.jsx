@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap-icons/font/bootstrap-icons.css";
+// import "bootstrap/dist/css/bootstrap.min.css";
+// import "bootstrap-icons/font/bootstrap-icons.css";
 import "./App.css";
 
 const API_URL = "http://127.0.0.1:8000/api/employees";
@@ -19,10 +19,24 @@ function App() {
   const [formData, setFormData] = useState(initialForm);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
 
+  const [toastMessage, setToastMessage] = useState("");
+  const [showToast, setShowToast] = useState(false);
+  const [toastType, setToastType] = useState("danger");
+
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const showToastMessage = (message, type = "danger") => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+
+    setTimeout(() => {
+      setShowToast(false);
+    }, 3000);
+  };
 
 
   const fetchEmployees = async () => {
@@ -75,19 +89,58 @@ function App() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Validate all fields at once
+    const errors = [];
+
+    if (!formData.name.trim()) {
+      errors.push("Name is required");
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!formData.email.trim()) {
+      errors.push("Email is required");
+    } else if (!emailRegex.test(formData.email.trim())) {
+      errors.push("Invalid email address");
+    }
+
+    if (!formData.department.trim()) {
+      errors.push("Department is required");
+    }
+
+    if (!formData.designation.trim()) {
+      errors.push("Designation is required");
+    }
+
+    // Show all validation errors in one toast
+    if (errors.length > 0) {
+      showToastMessage(errors.join(" , "));
+      return;
+    }
+
     try {
       setSaving(true);
       setError("");
 
+      const payload = {
+        ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        department: formData.department.trim(),
+        designation: formData.designation.trim(),
+      };
+
       if (selectedEmployee) {
-       
         await axios.put(
           `${API_URL}/${selectedEmployee.id}`,
-          formData
+          payload
         );
+
+        showToastMessage("Employee updated successfully.", "success");
       } else {
-       
-        await axios.post(API_URL, formData);
+        await axios.post(API_URL, payload);
+
+        showToastMessage("Employee updated successfully.", "success");
       }
 
       setShowModal(false);
@@ -96,9 +149,9 @@ function App() {
 
       await fetchEmployees();
     } catch (err) {
-      setError(
+      showToastMessage(
         err.response?.data?.detail ||
-          "Something went wrong. Please try again."
+        "Something went wrong. Please try again."
       );
     } finally {
       setSaving(false);
@@ -118,7 +171,7 @@ function App() {
     } catch (err) {
       alert(
         err.response?.data?.detail ||
-          "Unable to delete employee."
+        "Unable to delete employee."
       );
     }
   };
@@ -163,14 +216,14 @@ function App() {
               </span>
             </div>
 
-            
+
             {error && !showModal && (
               <div className="alert alert-danger">
                 {error}
               </div>
             )}
 
-            
+
             {loading ? (
               <div className="text-center py-5">
                 <div className="spinner-border text-primary"></div>
@@ -260,8 +313,6 @@ function App() {
           </div>
         </div>
       </div>
-
-      
       {showModal && (
         <>
           <div
@@ -272,14 +323,13 @@ function App() {
             <div className="modal-dialog modal-dialog-centered">
               <div className="modal-content border-0 shadow">
 
-               
+
                 <div className="modal-header">
                   <h5 className="modal-title fw-bold">
-                    <i className={`bi ${
-                      selectedEmployee
-                        ? "bi-pencil-square"
-                        : "bi-person-plus"
-                    } me-2`}></i>
+                    <i className={`bi ${selectedEmployee
+                      ? "bi-pencil-square"
+                      : "bi-person-plus"
+                      } me-2`}></i>
 
                     {selectedEmployee
                       ? "Update Employee"
@@ -293,8 +343,8 @@ function App() {
                   ></button>
                 </div>
 
-               
-                <form onSubmit={handleSubmit}>
+
+                <form onSubmit={handleSubmit} noValidate>
                   <div className="modal-body">
 
                     {error && (
@@ -390,11 +440,10 @@ function App() {
                         </>
                       ) : (
                         <>
-                          <i className={`bi ${
-                            selectedEmployee
-                              ? "bi-check-circle"
-                              : "bi-plus-circle"
-                          } me-2`}></i>
+                          <i className={`bi ${selectedEmployee
+                            ? "bi-check-circle"
+                            : "bi-plus-circle"
+                            } me-2`}></i>
 
                           {selectedEmployee
                             ? "Update Employee"
@@ -409,12 +458,33 @@ function App() {
             </div>
           </div>
 
-          
+
           <div
             className="modal-backdrop fade show"
             onClick={closeModal}
           ></div>
         </>
+      )}
+
+      {showToast && (
+        <div
+          className="toast-container position-fixed top-0 end-0 p-3"
+          style={{ zIndex: 2000 }}
+        >
+          <div className="toast show border-0" role="alert">
+            <div
+              className={`toast-body bg-${toastType} text-white p-3 rounded d-flex align-items-center justify-content-between`}
+            >
+              <span>{toastMessage}</span>
+
+              <button
+                type="button"
+                className="btn-close btn-close-white ms-2"
+                onClick={() => setShowToast(false)}
+              ></button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
